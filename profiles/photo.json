@@ -1,0 +1,7 @@
+{
+  "model": "KGen-Photo_x4",
+  "scale": 4,
+  "tile": 256,
+  "fast": true,
+  "face_enhance": false
+}

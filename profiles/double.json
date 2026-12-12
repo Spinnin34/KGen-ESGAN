@@ -1,0 +1,7 @@
+{
+  "model": "Paragon-Nano_x2",
+  "scale": 2,
+  "tile": 256,
+  "fast": true,
+  "face_enhance": false
+}

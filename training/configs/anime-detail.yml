@@ -1,0 +1,45 @@
+name: KGen_AnimeLite_x4
+model_type: RealESRNetModel
+scale: 4
+manual_seed: 37
+gt_size: 64
+queue_size: 0
+high_order_degradation: false
+datasets:
+  train:
+    type: RealESRGANPairedDataset
+    dataroot_gt: data/anime
+    dataroot_lq: data/anime
+    meta_info: data/anime/train.txt
+    use_hflip: true
+    use_rot: true
+    use_shuffle: true
+    batch_size_per_gpu: 4
+network_g:
+  type: SRVGGNetCompact
+  profile: KGen-AnimeLite_x4
+  num_conv: 4
+  num_feat: 32
+path:
+  pretrain_network_g: runs/anime/step-8000/ema.safetensors
+train:
+  detail_gain: 0.45
+  ema_decay: 0.97
+  optim_g:
+    type: Adam
+    lr: 0.00015
+    weight_decay: 0
+    betas: [0.9, 0.99]
+  scheduler:
+    type: MultiStepLR
+    milestones: [1500, 2500]
+    gamma: 0.5
+  total_iter: 3000
+  pixel_opt:
+    type: L1Loss
+    loss_weight: 1.0
+logger:
+  print_freq: 250
+  save_checkpoint_freq: 500
+
+

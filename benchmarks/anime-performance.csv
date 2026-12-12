@@ -1,0 +1,31 @@
+"round","model","file_bytes","peak_mib","log"
+"1","realesr-animevideov3","1246487","153,8","Motor DirectML
+kgen-18760-1-realesr-animevideov3.png · ms RGB [127.01, 104.97, 106.86, 112.00, 107.85, 101.81, 102.17, 100.11]"
+"1","KGen-AnimeLite_x4","105225","151,7","Motor DirectML
+kgen-18760-1-KGen-AnimeLite_x4.png · ms RGB [62.02, 43.63, 50.60, 54.06, 56.43, 55.68, 52.59, 42.88]"
+"1","KGen-AnimeDetail_x4","105225","151,7","Motor DirectML
+kgen-18760-1-KGen-AnimeDetail_x4.png · ms RGB [67.33, 44.12, 43.19, 46.64, 50.08, 43.99, 47.18, 40.01]"
+"1","RealESRGAN_x4plus_anime_6B","8959177","163,6","Motor DirectML
+kgen-18760-1-RealESRGAN_x4plus_anime_6B.png · ms RGB [812.46, 733.68, 728.63, 718.30, 724.56, 716.17, 724.96, 724.75]"
+"1","KGen-AnimeLite_x4-eco","105225","124,4","Motor DirectML
+kgen-18760-1-KGen-AnimeLite_x4-eco.png · ms RGB [60.68, 48.79, 47.48, 47.96, 48.15, 44.25, 44.84, 48.39]"
+"2","KGen-AnimeLite_x4-eco","105225","124,4","Motor DirectML
+kgen-18760-2-KGen-AnimeLite_x4-eco.png · ms RGB [54.02, 50.01, 46.61, 51.17, 51.48, 43.30, 50.02, 47.05]"
+"2","RealESRGAN_x4plus_anime_6B","8959177","163,5","Motor DirectML
+kgen-18760-2-RealESRGAN_x4plus_anime_6B.png · ms RGB [818.06, 756.10, 773.65, 729.05, 716.33, 715.03, 714.57, 713.28]"
+"2","KGen-AnimeDetail_x4","105225","151,7","Motor DirectML
+kgen-18760-2-KGen-AnimeDetail_x4.png · ms RGB [58.49, 55.15, 47.16, 46.30, 49.44, 42.01, 48.50, 45.98]"
+"2","KGen-AnimeLite_x4","105225","151,7","Motor DirectML
+kgen-18760-2-KGen-AnimeLite_x4.png · ms RGB [62.94, 46.78, 44.00, 37.03, 36.80, 44.07, 45.55, 52.26]"
+"2","realesr-animevideov3","1246487","153,4","Motor DirectML
+kgen-18760-2-realesr-animevideov3.png · ms RGB [127.27, 112.15, 101.38, 107.78, 117.98, 107.94, 110.01, 109.47]"
+"3","realesr-animevideov3","1246487","153,4","Motor DirectML
+kgen-18760-3-realesr-animevideov3.png · ms RGB [128.51, 113.20, 110.49, 110.02, 111.17, 109.31, 100.95, 100.66]"
+"3","KGen-AnimeLite_x4","105225","151,8","Motor DirectML
+kgen-18760-3-KGen-AnimeLite_x4.png · ms RGB [62.44, 46.78, 53.15, 41.14, 54.57, 44.91, 51.04, 51.28]"
+"3","KGen-AnimeDetail_x4","105225","151,8","Motor DirectML
+kgen-18760-3-KGen-AnimeDetail_x4.png · ms RGB [54.91, 40.50, 43.65, 43.65, 42.05, 39.67, 51.88, 45.94]"
+"3","RealESRGAN_x4plus_anime_6B","8959177","165,6","Motor DirectML
+kgen-18760-3-RealESRGAN_x4plus_anime_6B.png · ms RGB [815.72, 724.99, 730.47, 742.78, 801.20, 734.05, 732.24, 725.38]"
+"3","KGen-AnimeLite_x4-eco","105225","124,4","Motor DirectML
+kgen-18760-3-KGen-AnimeLite_x4-eco.png · ms RGB [62.37, 55.85, 53.77, 55.72, 58.25, 53.19, 55.10, 52.50]"

@@ -1,0 +1,25 @@
+"round","model","file_bytes","peak_mib","log"
+"1","realesr-animevideov3","1246487","195,6","Motor DirectML
+kgen-33332-1-realesr-animevideov3.png · ms RGB [121.68, 113.20, 110.83, 113.80, 112.07, 112.86, 113.27, 110.31]"
+"1","KGen-AnimeLite_x4","105225","193,8","Motor DirectML
+kgen-33332-1-KGen-AnimeLite_x4.png · ms RGB [55.32, 41.56, 41.20, 41.59, 45.68, 40.81, 42.55, 47.74]"
+"1","RealESRGAN_x4plus_anime_6B","8959177","205,9","Motor DirectML
+kgen-33332-1-RealESRGAN_x4plus_anime_6B.png · ms RGB [826.54, 763.85, 768.25, 722.19, 713.62, 718.80, 706.46, 707.07]"
+"1","KGen-AnimeLite_x4-eco","105225","166,5","Motor DirectML
+kgen-33332-1-KGen-AnimeLite_x4-eco.png · ms RGB [58.75, 46.28, 47.12, 43.83, 45.14, 48.09, 46.65, 44.70]"
+"2","KGen-AnimeLite_x4-eco","105225","166,5","Motor DirectML
+kgen-33332-2-KGen-AnimeLite_x4-eco.png · ms RGB [48.55, 40.00, 40.04, 41.48, 40.21, 40.12, 40.09, 41.75]"
+"2","RealESRGAN_x4plus_anime_6B","8959177","205,5","Motor DirectML
+kgen-33332-2-RealESRGAN_x4plus_anime_6B.png · ms RGB [952.33, 765.26, 719.06, 726.01, 728.30, 712.90, 709.19, 714.26]"
+"2","KGen-AnimeLite_x4","105225","193,8","Motor DirectML
+kgen-33332-2-KGen-AnimeLite_x4.png · ms RGB [62.42, 46.23, 58.08, 52.64, 44.47, 49.99, 36.51, 37.83]"
+"2","realesr-animevideov3","1246487","195,4","Motor DirectML
+kgen-33332-2-realesr-animevideov3.png · ms RGB [115.06, 99.42, 102.45, 99.56, 100.16, 99.77, 99.73, 99.11]"
+"3","realesr-animevideov3","1246487","195,5","Motor DirectML
+kgen-33332-3-realesr-animevideov3.png · ms RGB [114.56, 98.42, 99.00, 102.11, 98.42, 99.45, 106.43, 107.92]"
+"3","KGen-AnimeLite_x4","105225","193,8","Motor DirectML
+kgen-33332-3-KGen-AnimeLite_x4.png · ms RGB [51.32, 37.24, 39.61, 37.93, 37.49, 37.10, 35.49, 36.68]"
+"3","RealESRGAN_x4plus_anime_6B","8959177","205,5","Motor DirectML
+kgen-33332-3-RealESRGAN_x4plus_anime_6B.png · ms RGB [836.96, 720.49, 727.36, 728.17, 722.09, 773.61, 779.09, 772.46]"
+"3","KGen-AnimeLite_x4-eco","105225","161,8","Motor DirectML
+kgen-33332-3-KGen-AnimeLite_x4-eco.png · ms RGB [72.23, 55.32, 50.03, 48.61, 50.06, 50.20, 46.19, 48.13]"

@@ -1,0 +1,18 @@
+[package]
+name = "train"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow="1"
+tch="0.22"
+clap={version="4",features=["derive"]}
+image={version="0.25",default-features=false,features=["jpeg","png","webp"]}
+rand="0.8"
+libm="0.2"
+serde_yaml="0.9"
+prost="0.14"
+zip={version="2",default-features=false,features=["deflate"]}
+repugnant-pickle="0.0.1"
+nom="7"
+lmdb = "0.8"

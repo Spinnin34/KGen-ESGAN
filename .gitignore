@@ -1,0 +1,12 @@
+/target
+/training/target/
+/training/data/
+/training/runs/
+.idea/
+*.exe
+*.dll
+*.onnx
+*.safetensors
+*.html
+/training/experiments/
+/entrenamiento/

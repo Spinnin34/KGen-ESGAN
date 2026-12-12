@@ -1,0 +1,42 @@
+name: KGen_Photo_x4
+model_type: RealESRNetModel
+scale: 4
+manual_seed: 0
+gt_size: 64
+queue_size: 0
+high_order_degradation: false
+datasets:
+  train:
+    type: RealESRGANPairedDataset
+    dataroot_gt: data/pairs
+    dataroot_lq: data/pairs
+    meta_info: data/pairs/train.txt
+    use_hflip: true
+    use_rot: true
+    use_shuffle: true
+    batch_size_per_gpu: 4
+network_g:
+  type: SRVGGNetCompact
+  profile: KGen-Photo_x4
+  num_conv: 16
+  num_feat: 64
+path:
+  pretrain_network_g: data/initial.safetensors
+train:
+  ema_decay: 0.995
+  optim_g:
+    type: Adam
+    lr: 1.0e-5
+    weight_decay: 0
+    betas: [0.9, 0.99]
+  scheduler:
+    type: MultiStepLR
+    milestones: [8000, 13000]
+    gamma: 0.5
+  total_iter: 16000
+  pixel_opt:
+    type: L1Loss
+    loss_weight: 1.0
+logger:
+  print_freq: 250
+  save_checkpoint_freq: 1000
