@@ -27,6 +27,10 @@ El instalador descarga el motor, DirectML y solo los pesos FP16 del perfil. Usa 
 
 La salida puede ir de 0,1× a 8× mediante remuestreo tras la red. Con poca memoria prueba -t 128. Usa rutas de salida nuevas. La restauración facial puede cambiar rasgos y requiere pesos adicionales. Para vídeo instala FFmpeg y ffprobe.
 
+## Actualizaciones
+
+El visor anuncia las versiones aprobadas mediante su propio canal de actualización. El instalador independiente consulta la última publicación estable de GitHub al ejecutarlo. Consulta [cómo publicar nuevos modelos](RELEASING.md).
+
 ## Desarrollo
 
 Clona el repositorio y ejecuta cargo build --release --locked con Rust estable en Windows x64. Los archivos grandes se distribuyen por separado. Copia DirectML.dll junto al ejecutable y los pesos de media precisión en fp16. La ejecución --cpu y el modo de precisión completa requieren los pesos FP32 en models. Las pruebas completas requieren los modelos de referencia locales. Los conjuntos de entrenamiento, LibTorch, resultados visuales y pesos faciales no están en Git.

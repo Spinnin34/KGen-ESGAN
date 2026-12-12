@@ -1,5 +1,7 @@
 # KGen en aplicaciones locales
 
+La instalación mínima de GitHub incluye solo el motor, DirectML y los perfiles FP16 seleccionados. Usa --fast. Los ejemplos con lanzadores, perfiles JSON, FP32 y restauración facial presuponen una distribución completa o un entorno de desarrollo con los archivos indicados.
+
 Windows x64. Descomprime el paquete en una carpeta con permisos de lectura. Mantén juntos kgen.exe, DirectML.dll, models, fp16, profiles y faces. La aplicación no necesita Python, conexión a Internet ni los archivos de entrenamiento. Usa DirectML por defecto. Añade --cpu para equipos sin GPU compatible. Para vídeo instala FFmpeg y ffprobe en PATH.
 
 ## Uso inmediato
