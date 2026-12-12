@@ -4,9 +4,13 @@ Superresolución local en Rust para Windows x64. Amplía imágenes con DirectML 
 
 **[Descargas y versiones](https://github.com/Spinnin34/KGen-ESGAN/releases/latest)** · [Integración y API](INTEGRATION.md) · [Mediciones 4×](benchmarks/PROFILES.md) · [Entrenamiento](training/TRAINING.md)
 
+## Perfiles de detalle 0.1.1
+
+Portrait, Photo y AnimeRefined combinan dos redes con realce de luminancia limitado. Ofrecen mayor contraste de bordes y menor LPIPS, a cambio de más tiempo y menor PSNR. [Ver comparativa](benchmarks/DETAIL.md) · [Descargar la versión ligera anterior](https://github.com/Spinnin34/KGen-ESGAN/releases/tag/v0.1.0).
+
 ## Inicio rápido
 
-**[Descargar el paquete inicial de Windows x64](https://github.com/Spinnin34/KGen-ESGAN/releases/download/v0.1.0/KGen-Starter-Windows-x64.zip)**
+**[Descargar el paquete inicial de Windows x64](https://github.com/Spinnin34/KGen-ESGAN/releases/download/v0.1.1/KGen-Starter-Windows-x64.zip)**
 
 Descomprime el ZIP y arrastra una foto a Portrait.cmd o una ilustración a AnimeRefined.cmd. Este paquete incluye únicamente esos dos perfiles y el motor. Para añadir un modelo coloca su ONNX de la misma versión en fp16.
 
@@ -16,7 +20,7 @@ Para usar el motor por separado descarga Install.ps1 desde la publicación. Desd
 
 ~~~powershell
 .\Install.ps1 -Model KGen-Portrait_x4
-& "$env:LOCALAPPDATA\KGenESGAN\v0.1.0\kgen.exe" --fast -n KGen-Portrait_x4 -i input.png -o result.png -s 4 -t 256
+& "$env:LOCALAPPDATA\KGenESGAN\v0.1.1\kgen.exe" --fast -n KGen-Portrait_x4 -i input.png -o result.png -s 4 -t 256
 ~~~
 
 El instalador descarga el motor, DirectML y solo los pesos FP16 del perfil. Usa siempre --fast con esta instalación. Para instalar otro perfil repite el comando cambiando -Model. Para actualizar repite la instalación y usa la ruta de versión que imprime. El instalador comprueba tamaño y SHA-256. No hay firma Authenticode. Eliminar la carpeta de la versión desinstala esa copia.
