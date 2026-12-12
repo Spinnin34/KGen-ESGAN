@@ -6,6 +6,10 @@ Superresolución local en Rust para Windows x64. Amplía imágenes con DirectML 
 
 ## Inicio rápido
 
+**[Descargar el paquete inicial de Windows x64](https://github.com/Spinnin34/KGen-ESGAN/releases/download/v0.1.0/KGen-Starter-Windows-x64.zip)**
+
+Descomprime el ZIP y arrastra una foto a Portrait.cmd o una ilustración a AnimeRefined.cmd. Este paquete incluye únicamente esos dos perfiles y el motor. Para añadir un modelo coloca su ONNX de la misma versión en fp16.
+
 En KGen View abre el diálogo de tamaño, elige un perfil KGen ESGAN y acepta la instalación indicada. El modo local sigue disponible sin conexión.
 
 Para usar el motor por separado descarga Install.ps1 desde la publicación. Desde PowerShell en esa carpeta ejecuta
