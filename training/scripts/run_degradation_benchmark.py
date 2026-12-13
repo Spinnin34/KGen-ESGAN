@@ -64,6 +64,13 @@ def main() -> None:
     parser.add_argument("--generated-root", required=True, type=Path)
     parser.add_argument("--exe", required=True, type=Path)
     parser.add_argument("--model", action="append", required=True, help="Model label=path.onnx; repeat for each model")
+    parser.add_argument(
+        "--denoise",
+        action="append",
+        default=[],
+        metavar="LABEL=STRENGTH",
+        help="Set the 0..1 denoise blend for a realesr-general-x4v3 model label",
+    )
     parser.add_argument("--limit", type=int, default=24)
     parser.add_argument("--seed", type=int, default=581213)
     args = parser.parse_args()
@@ -74,6 +81,20 @@ def main() -> None:
         if not separator or not label or not path:
             raise SystemExit(f"Invalid --model value {item!r}; use label=path.onnx")
         models[label] = Path(path).resolve()
+    denoise: dict[str, float] = {}
+    for item in args.denoise:
+        label, separator, value = item.partition("=")
+        if not separator or label not in models:
+            raise SystemExit(f"Invalid --denoise value {item!r}; use an existing model label=0..1")
+        try:
+            strength = float(value)
+        except ValueError as error:
+            raise SystemExit(f"Invalid denoise strength {value!r}") from error
+        if not 0.0 <= strength <= 1.0:
+            raise SystemExit(f"Denoise strength must be between 0 and 1: {strength}")
+        if models[label].stem != "realesr-general-x4v3":
+            raise SystemExit(f"--denoise is only available for realesr-general-x4v3: {label}")
+        denoise[label] = strength
     if not args.exe.is_file():
         raise SystemExit(f"Inference executable not found: {args.exe}")
     for label, model in models.items():
@@ -121,8 +142,10 @@ def main() -> None:
             case_dir = inputs_root / case
             result_dir = output_root / "outputs" / label / case
             result_dir.mkdir(parents=True, exist_ok=True)
+            model_arg = "realesr-general-x4v3" if label in denoise else str(model_path)
+            denoise_args = ["-d", str(denoise[label])] if label in denoise else []
             process = subprocess.run(
-                [str(args.exe.resolve()), "-i", str(case_dir), "-o", str(result_dir), "-n", str(model_path), "-t", "0", "--format", "png"],
+                [str(args.exe.resolve()), "-i", str(case_dir), "-o", str(result_dir), "-n", model_arg, *denoise_args, "-t", "0", "--format", "png"],
                 capture_output=True,
                 text=True,
                 check=False,

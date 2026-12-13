@@ -35,6 +35,13 @@ $response = Invoke-RestMethod "$base/predictions" -Method Post -ContentType appl
 
 Para anime usa KGen-AnimeRefined_x4. La respuesta incluye model, native_scale, scale, width, height y output en PNG base64. El servidor acepta los identificadores y los alias de /models. Si omites la versión y la escala, conserva General v3 y 2× por compatibilidad. Límite de 32 MiB de petición, 8 megapíxeles de entrada y 64 de salida. Los errores de predicción devuelven 422 y un campo error. La API no descarga imágenes y procesa los bytes en memoria.
 
+Los perfiles opcionales `KGen-PhotoCleanEdge_x4` y `KGen-AnimeCleanEdge_x4` aparecen en GET /models. Instala el ONNX de cada perfil junto a `kgen.exe` en `fp16/`; la API los ejecuta en FP16 automáticamente y no descarga pesos por sí sola. El instalador independiente puede añadir un solo perfil:
+
+~~~powershell
+.\Install.ps1 -Model KGen-PhotoCleanEdge_x4
+.\Install.ps1 -Model KGen-AnimeCleanEdge_x4
+~~~
+
 ## Integración directa
 
 En una aplicación compatible con ONNX Runtime puedes cargar los archivos de models (FP32) o fp16 (pesos de media precisión). Los nuevos modelos esperan un lote de una imagen RGB NCHW en float32 normalizado a [0,1]. Devuelven RGB NCHW float32 a 4×. Limita la salida a [0,1] antes de convertirla. Conserva el orden RGB, el alfa aparte y al menos seis píxeles de contexto si divides la entrada para Portrait o AnimeRefined. Los SHA256.txt permiten comprobar los pesos.

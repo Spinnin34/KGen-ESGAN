@@ -37,12 +37,14 @@ const MODELS: &[(&str, &str)] = &[
     ("General - RealESRGANplus", "RealESRGAN_x4plus"),
     ("KGen AnimeDetail", "KGen-AnimeDetail_x4"),
     ("KGen AnimeLite", "KGen-AnimeLite_x4"),
+    ("KGen Photo Clean Edge", "KGen-PhotoCleanEdge_x4"),
     ("KGen Photo", "KGen-Photo_x4"),
     ("KGen Fusion", "KGen-Fusion_x4"),
     ("SPAN JPEG", "SPAN-JPEG_x4"),
     ("Paragon Nano", "Paragon-Nano_x2"),
     ("General - v3", "realesr-general-x4v3"),
     ("Anime - anime6B", "RealESRGAN_x4plus_anime_6B"),
+    ("KGen Anime Clean Edge", "KGen-AnimeCleanEdge_x4"),
     ("AnimeVideo - v3", "realesr-animevideov3"),
     ("KGen Portrait", "KGen-Portrait_x4"),
     ("KGen AnimeRefined", "KGen-AnimeRefined_x4"),
@@ -123,7 +125,7 @@ fn predict(req: &mut tiny_http::Request, a: &Service, cache: &mut Option<Engine>
         *cache = None;
         let mut args = Args::try_parse_from(["kgen", "-i", "input", "-o", "output", "-n", model])?;
         args.cpu = a.cpu;
-        args.fast = a.fast;
+        args.fast = a.fast || matches!(model, "KGen-PhotoCleanEdge_x4" | "KGen-AnimeCleanEdge_x4");
         args.faces = faces;
         *cache = Some(build_engine(args)?);
     }

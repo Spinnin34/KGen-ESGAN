@@ -147,6 +147,8 @@ Photo VGG Adapt paso 1.000 tampoco pasa: LPIPS 0,2761 / 0,3303 / 0,4300 / 0,4188
 
 Photo VGG Adapt paso 2.000 sigue perdiendo frente a x4plus y KGen Photo en LPIPS en las cinco condiciones (0,2976 / 0,3308 / 0,4317 / 0,4251 / 0,4343). En DirectML FP32 midió 15,6–17,2 ms frente a 32–35 ms de KGen Photo y 337–355 ms de x4plus, pero estas latencias se recogieron mientras tres entrenamientos de CPU estaban activos y deben repetirse en reposo antes de publicarse como cifras de rendimiento. El checkpoint no se promociona. Datos: `benchmarks/photo-vgg-adapt-step-2000.csv`.
 
+Para aislar el efecto de EMA, exporté también el generador bruto de Photo VGG paso 2.000. Fue peor que la EMA en LPIPS en las cinco condiciones (0,3344 / 0,3478 / 0,4510 / 0,4480 / 0,4503 frente a 0,2976 / 0,3308 / 0,4317 / 0,4251 / 0,4343). La regresión viene del ajuste/loss, no sólo del promedio EMA. Datos: `benchmarks/photo-vgg-adapt-generator-vs-ema-step-2000.csv`.
+
 El segundo corte de Anime VGG, paso 1.500, confirma el mismo intercambio: LPIPS 0,1476 / 0,2281 / 0,2728 / 0,2506 / 0,2802. Frente al paso 1.000, sólo mejora claramente el caso de ruido fuerte; aún pierde con x4plus en las cuatro entradas dañadas. Su latencia bajo carga fue 3,6–5,7 ms en DirectML, pero no compensa la regresión perceptual. Se queda como prueba, no como modelo distribuible. Datos: `benchmarks/anime-vgg-adapt-step-1500.csv`.
 
 | Caso | x4plus anime | KGen Anime Refined | Anime VGG, paso 1.500 |
@@ -158,6 +160,76 @@ El segundo corte de Anime VGG, paso 1.500, confirma el mismo intercambio: LPIPS 
 | Ruido fuerte + JPEG | **0,2338** | 0,2954 | 0,2802 |
 
 LPIPS menor indica mayor similitud perceptual con la referencia en este conjunto. El ganador varía por degradación: usar un solo promedio ocultaría este patrón.
+
+### Corrección de USM y refinado anime
+
+La revisión del código encontró un desajuste real: con `gt_usm: true`, `Dataset::batch` reemplazaba el objetivo original por una copia afilada y el entrenador volvía a aplicar USM antes de algunas pérdidas. Corregí el flujo: se conserva el objetivo limpio y se calcula una sola copia USM para las pérdidas que la solicitan. La compilación Release pasó.
+
+Desde Anime 6B oficial, el checkpoint corregido de 1.000 pasos mejora LPIPS frente a Anime 6B en las cinco degradaciones. La variante de 2.000 pasos con EMA recalibrada a 0,99 mantiene la mejora en los cinco casos. Todavía no supera al x4plus normal salvo por una diferencia pequeña en ruido fuerte, y no se presenta como reemplazo.
+
+| Caso | x4plus normal | x4plus Anime 6B | KGen Clean EMA 2.000 | KGen Clean EMA 5.000 |
+|---|---:|---:|---:|---:|
+| Bicúbica | **0,1602** | 0,1990 | 0,1822 | 0,1745 |
+| Gaussian4 | **0,1633** | 0,1939 | 0,1783 | 0,1705 |
+| JPEG45 | **0,2183** | 0,2352 | 0,2287 | 0,2272 |
+| Desenfoque + ruido + JPEG | **0,1939** | 0,2195 | 0,2065 | 0,2031 |
+| Ruido fuerte + JPEG | 0,2338 | 0,2444 | 0,2318 | **0,2328** |
+
+Con el mismo holdout de 24 imágenes, KGen Clean paso 5.000 mejora LPIPS frente a Anime 6B en las cinco degradaciones y frente al checkpoint de 2.000 pasos en las cinco. Aún queda detrás del x4plus normal en cuatro de cinco casos; sólo mejora el caso de ruido fuerte/JPEG por 0,0010. No es un reemplazo universal. La mediana de inferencia DirectML FP32 fue ~43,2 ms para KGen Clean y Anime 6B, frente a ~136,4 ms para x4plus normal. Los CSV reproducibles son `benchmarks/anime-usmfix-step-2000.csv` y `benchmarks/anime-usmfix-step-5000.csv`; el holdout sigue limitado a 24 imágenes.
+
+El ajuste sin cambios hasta 10.000 pasos retrocedió en cuatro de cinco LPIPS frente a la EMA de 5.000 pasos y quedó detrás de x4plus normal en los cinco casos. Los pesos brutos de 10.000 fueron peores que su EMA en las cinco degradaciones. Estos resultados descartan esa continuación simple; están conservados en `benchmarks/anime-usmfix-step-10000.csv` y `benchmarks/anime-usmfix-raw-step-10000.csv`.
+
+### Refinado anime con pérdida de bordes
+
+Para recuperar contornos y líneas sin seguir aumentando la tasa de aprendizaje, añadí una pérdida opcional de gradiente horizontal/vertical al entrenador Rust. La rama parte de la EMA de 5.000 pasos, usa una tasa de aprendizaje cinco veces menor, reduce la contribución VGG/GAN y aplica `edge_opt.loss_weight: 0.05`. La pérdida de borde queda registrada como `l_g_edge` en `losses.csv`.
+
+La tabla siguiente usa 100 imágenes de anime reservadas, cinco degradaciones controladas y la misma semilla de entrada. La evaluación final se hizo con el modelo FP32 por DirectML en la Radeon integrada del Ryzen 7 5700G; la exportación FP16 se valida aparte antes de empaquetarla.
+
+| Caso | x4plus normal | Anime 6B | KGen Anime Clean Edge EMA 7.500 |
+|---|---:|---:|---:|
+| Bicúbica | 0,1619 | 0,1920 | **0,1619** |
+| Ruido gaussiano σ=4 | 0,1626 | 0,1889 | **0,1575** |
+| JPEG Q45 | 0,2136 | 0,2204 | **0,2095** |
+| Desenfoque + ruido + JPEG Q65 | 0,1906 | 0,2037 | **0,1877** |
+| Ruido σ=8 + JPEG Q45 | 0,2217 | 0,2227 | **0,2123** |
+
+LPIPS menor indica mayor similitud perceptual con la referencia. La EMA de 7.500 pasos iguala x4plus en bicúbica y lo supera en las cuatro degradaciones dañadas; también supera Anime 6B en los cinco casos. Su latencia mediana fue 40,3 ms por imagen pequeña frente a 127,5 ms de x4plus (3,2× más rápido) y 40,3 ms de Anime 6B. PSNR mejora frente a x4plus en los cinco casos; SSIM gana en cuatro y queda prácticamente empatado en bicúbica (0,8027 frente a 0,8031). La continuación a 10.000 pasos empeoró LPIPS respecto a 7.500 en los cinco casos, así que se conserva la EMA de 7.500. Resultados completos: `benchmarks/anime-edge-final-comparison-100.csv`; la tanda preliminar de 24 imágenes queda en `benchmarks/anime-clean-edge-step-7500.csv`.
+
+### Refinado fotográfico de alta calidad
+
+Afiné x4plus normal con L1/VGG contra los objetivos limpios y degradaciones de alto orden. La prueba usa 100 retratos reservados y cinco entradas controladas; ningún retrato de prueba se usó para entrenar. Añadí un término de gradiente sin GAN. EMA 4.500 con peso de bordes 0,1 tuvo el LPIPS más bajo; la continuación de 1.500 pasos, con peso 1,0, recuperó algo más de contorno y subió LPIPS sólo entre 0,001 y 0,004, todavía por debajo de x4plus en todas las condiciones. Elegí la rama de 6.000 pasos para el perfil final porque mejora PSNR, SSIM-Y y error de borde en los cinco casos, y equilibra limpieza con nitidez.
+
+| Caso | x4plus normal | KGen Photo | KGen Portrait | KGen Photo Clean Edge FP16 |
+|---|---:|---:|---:|---:|
+| Bicúbica | 0,1820 | 0,1088 | **0,0932** | 0,1001 |
+| Gaussian4 | 0,1812 | 0,1356 | 0,1186 | **0,1031** |
+| JPEG45 | 0,2102 | 0,2218 | 0,2010 | **0,1606** |
+| Desenfoque + ruido + JPEG | 0,2017 | 0,1958 | 0,1738 | **0,1447** |
+| Ruido fuerte + JPEG | 0,2159 | 0,2402 | 0,2177 | **0,1633** |
+
+LPIPS menor indica mayor similitud perceptual. En la pasada FP16 final, el modelo obtuvo PSNR 29,57 / 29,44 / 27,06 / 27,91 / 26,83, SSIM-Y 0,8876 / 0,8813 / 0,8235 / 0,8412 / 0,8171 y error de borde 9,57 / 9,55 / 11,35 / 10,17 / 11,73. En el mismo benchmark DirectML, x4plus tardó 90,3–93,2 ms y Photo Clean Edge 56,6–57,6 ms (1,6× más rápido). KGen Photo (~8,9 ms) y KGen Portrait (~5,3 ms) siguen como perfiles de menor consumo; Photo Clean Edge obtiene LPIPS menor en las cuatro condiciones dañadas, mientras Portrait es ligeramente mejor en bicúbica limpia.
+
+La revisión visual de la condición de ruido fuerte confirma que el modelo reduce grano y artefactos, pero conserva un aspecto más suave que x4plus en algunas caras; el control **Aplicar nitidez después** del visor permite recuperar contraste de bordes cuando se prefiera. El CSV final FP16 con PSNR, SSIM-Y, LPIPS, error de borde y tiempo está en `benchmarks/photo-clean-edge-final100.csv`. Los puntos de calibración y la comparación previa están en `benchmarks/photo-portrait-fp16-final100.csv` y `benchmarks/photo-portrait-edge-detail-fp16-final100.csv`.
+
+### Validación anime FP16 y perfil rápido
+
+La exportación `KGen-AnimeCleanEdge_x4` se midió con 100 imágenes reservadas y las cinco degradaciones del benchmark. Mantiene los resultados FP32: la diferencia máxima absoluta de LPIPS respecto a EMA 7.500 FP32 es 0,000031. Comparación de LPIPS:
+
+| Caso | x4plus normal | Anime 6B | KGen Anime Clean Edge FP16 | KGen AnimeRefined FP16 |
+|---|---:|---:|---:|---:|
+| Bicúbica | 0,1619 | 0,1920 | 0,1619 | **0,0991** |
+| Ruido gaussiano σ=4 | 0,1626 | 0,1889 | **0,1575** | 0,2427 |
+| JPEG Q45 | 0,2136 | 0,2204 | **0,2095** | 0,2253 |
+| Desenfoque + ruido + JPEG Q65 | 0,1906 | 0,2037 | **0,1877** | 0,1998 |
+| Ruido σ=8 + JPEG Q45 | 0,2217 | 0,2227 | **0,2123** | 0,2767 |
+
+Clean Edge iguala x4plus en bicúbica y obtiene LPIPS menor en las cuatro condiciones degradadas; también gana a Anime 6B en las cinco. Su latencia FP16 mediana fue 24,3–24,6 ms en DirectML, frente a 127,3–128,4 ms de x4plus y 40,2–40,4 ms de Anime 6B (5,2× y 1,6× más rápido, respectivamente). AnimeRefined es el perfil compacto de menor consumo (7,9–8,2 ms) y gana claramente en la muestra limpia, pero pierde LPIPS ante Clean Edge en las cuatro degradaciones. Por eso se deben elegir por contenido: AnimeRefined para anime limpio y velocidad; Clean Edge cuando hay ruido, blur o JPEG. El CSV completo, incluidas PSNR, SSIM-Y y error de borde, está en `benchmarks/anime-edge-fp16-final100.csv`.
+
+### Perfil rápido de denoise para fotografía
+
+También medí la interpolación integrada entre `realesr-general-x4v3` y su variante WDN. El coeficiente `-d 0.25` produjo LPIPS 0,2184 / 0,2200 / 0,2937 / 0,2761 / 0,3056 y ~20,3 ms en DirectML. Es más rápido que KGen Photo (~24,5 ms en esta tanda) y gana sus cuatro casos degradados, pero pierde en bicúbica limpia. Frente a x4plus normal gana en bicúbica y Gaussian4, pierde en JPEG y en las dos entradas de ruido combinado. Puede servir como perfil opcional para fotos ruidosas/comprimidas, no como ganador universal. `RealESRNet_x4plus` quedó muy suave y perdió LPIPS en las cinco condiciones.
+
+Se amplió `scripts/run_degradation_benchmark.py` para aceptar `--denoise LABEL=STRENGTH`, así se pueden reproducir niveles 0–1 del perfil general. Resultados: `benchmarks/photo-general-denoise-blends.csv` y `benchmarks/photo-denoise-references.csv`.
 
 ## Ronda de entrenamiento de dos horas completada
 
@@ -172,7 +244,7 @@ LPIPS menor indica mayor similitud perceptual con la referencia en este conjunto
 
 Photo Clean reanudó el paso 1.000 con USM/VGG/GAN y se descartó en LPIPS. Anime Clean se afinó desde x4plus Anime 6B. Las ramas compactas VGG partieron de las EMA estables Photo paso 16.000 y Anime Refined paso 3.000, con degradaciones de alto orden, L1 y VGG de peso 0,0015, sin discriminador ni USM. El entrenador Rust se actualizó para permitir VGG en `RealESRNetModel`. Sus configs y lanzadores son `configs/photo-vgg-adapt.yml`, `scripts/RunPhotoVggAdapt.ps1`, `configs/anime-vgg-adapt.yml` y `scripts/RunAnimeVggAdapt.ps1`.
 
-Estado y pasos finales locales: `runs/quality-study/refined-status.json`; Photo Clean refinado, paso 2.500; Anime Clean, paso 3.000; Photo VGG Adapt, paso 3.500; Anime VGG Adapt, paso 2.500. Sus checkpoints completos permanecen en `runs/quality-study/`, ignorado por Git. Ningún peso nuevo pasó el filtro perceptual frente a x4plus en las degradaciones. Por eso no se sustituyeron ni publicaron modelos. Photo VGG Adapt paso 2.000 y Anime VGG Adapt pasos 1.000/1.500 sí se midieron en DirectML, pero su balance calidad/velocidad no justifica distribuirlos.
+Estado de los experimentos iniciales: `runs/quality-study/refined-status.json`; Photo Clean refinado, paso 2.500; Anime Clean, paso 3.000; Photo VGG Adapt, paso 3.500; Anime VGG Adapt, paso 2.500. Esos checkpoints compactos no superaron las pruebas LPIPS y no se distribuyen. Las ramas RRDB de foto y anime posteriores sí pasaron la comparación de 100 imágenes y se describen arriba. La revisión visual encontró suavidad residual en retratos ruidosos; está en curso una rama con mayor pérdida de bordes antes de decidir el paquete final.
 
 ## Reproducción de las mediciones
 

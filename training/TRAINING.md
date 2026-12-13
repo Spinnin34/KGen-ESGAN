@@ -116,13 +116,15 @@ Consulta [RESTORATION_STUDY.md](RESTORATION_STUDY.md) para el diagnóstico, las 
 
 Las listas `data/photo-clean-gt.txt` y `data/anime-clean-gt.txt` contienen sólo la partición de entrenamiento. El entrenador sintetiza una entrada degradada en cada iteración, así que para esta ronda no se pasa `--lq`. Photo Clean mezcla recortes fotográficos y de retratos; Anime Clean usa sólo el conjunto de anime. Las particiones de prueba se reservan para la comparación.
 
+El objetivo GT limpio se conserva en todos los lotes. `gt_usm` sólo controla el afilado usado al sintetizar la entrada degradada; las pérdidas `l1_gt_usm`, `percep_gt_usm` y `gan_gt_usm` reciben una sola copia USM cuando se activan. Esta separación evita afilar dos veces los objetivos L1/perceptuales.
+
 La sesión refinada de dos horas terminó en el límite previsto y guarda su estado local en `runs/quality-study/refined-status.json`. Para una ronda nueva con carpetas de salida vacías, el lanzador es:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\RunRefinedQualityStudy.ps1 -BudgetMinutes 91 -PhotoMinutes 30
 ```
 
-El entrenamiento de esta ronda usó CPU; el equipo no dispone de CUDA. DirectML se usó para inferencia y medición de velocidad. Ningún peso nuevo pasó la comparación perceptual contra x4plus bajo las degradaciones del holdout; por eso los checkpoints se conservaron sólo en la carpeta local ignorada por Git y los modelos de referencia siguen siendo la opción recomendada.
+El entrenamiento de esta ronda usó CPU; el equipo no dispone de CUDA. DirectML se usó para inferencia y medición de velocidad. Photo Clean Edge EMA 4.500 y Anime Clean Edge EMA 7.500 pasaron una comparación FP16/DirectML de 100 imágenes y cinco degradaciones: ambos superan LPIPS de las referencias x4plus oficiales en todos los casos degradados y sus exportaciones FP16 conservan las métricas FP32. La revisión visual todavía muestra suavidad en retratos con daño fuerte; hay una rama de entrenamiento con mayor pérdida de bordes para decidir si mejora ese equilibrio antes de incluir el perfil fotográfico en el paquete. Consulta [RESTORATION_STUDY.md](RESTORATION_STUDY.md) para los CSV, las métricas completas y los límites.
 
 
 ## Refinado perceptual sin GAN
@@ -137,3 +139,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\RunAnimeVggAdapt.p
 ```
 
 La sesión completada guardó sus checkpoints en `runs/quality-study/photo-vgg-adapt/` y `runs/quality-study/anime-vgg-adapt/`. Los primeros checkpoints medidos no pasaron LPIPS bajo ruido/JPEG. El ejecutable experimental se reconstruyó desde `training/src/train.rs`; para usar estos lanzadores después de descargar el código, recompila con `build.cmd` y las DLL locales de LibTorch. No reemplaces los modelos estables hasta que las comparaciones de LPIPS, nitidez y ruido, además de la revisión visual, pasen.
+
+## Refinado con pérdida de bordes
+
+El entrenador admite `train.edge_opt.loss_weight` para sumar una pérdida L1 de gradientes horizontal y vertical. El valor real aplicado queda en `l_g_edge` de `losses.csv`; si no se define, el término permanece desactivado. Los perfiles incluyen `configs/anime-clean-edge.yml`, `configs/photo-clean-edge.yml`, `configs/photo-clean-edge-detail.yml` (0,3) y `configs/photo-clean-edge-strong.yml` (1,0).
+
+Los lanzadores necesitan una carpeta de checkpoint local y una carpeta de salida nueva:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\RunAnimeCleanEdge.ps1 -Resume runs/quality-study/anime-clean-usmfix-ema99-5k/step-5000 -Output runs/quality-study/anime-edge-next -Steps 10000
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\RunPhotoCleanEdge.ps1 -Resume runs/quality-study/photo-clean-perceptual-3000/step-3000 -Output runs/quality-study/photo-edge-next -Steps 4500
+
+.\train.cmd fit configs/photo-clean-edge-detail.yml runs/quality-study/photo-clean-edge-detail --gt data --list data/photo-clean-gt.txt --vgg vgg19.safetensors --size 96 --batch 1 --save 250 --steps 5500 --model RealESRGAN_x4plus --resume runs/quality-study/photo-clean-edge-4500/step-4500
+
+.\train.cmd fit configs/photo-clean-edge-strong.yml runs/quality-study/photo-clean-edge-strong --gt data --list data/photo-clean-gt.txt --vgg vgg19.safetensors --size 96 --batch 1 --save 250 --steps 6000 --model RealESRGAN_x4plus --resume runs/quality-study/photo-clean-edge-detail/step-5500
+```
+
+La referencia, los degradados y las salidas se comparan con `scripts/run_degradation_benchmark.py`. La rama de foto a 6.000 pasos y peso de borde 1,0 es el perfil distribuible `KGen-PhotoCleanEdge_x4`; la rama anime de 7.500 pasos conserva su peso 0,05. Las ramas de entrenamiento existentes no cambian al añadir estos perfiles: la pérdida de borde sólo afecta a la ejecución cuya configuración la incluya.

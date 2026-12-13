@@ -153,6 +153,17 @@ fn previous(path: Option<PathBuf>, dir: &Path) -> Result<Option<PathBuf>> {
 fn logit(x: T, real: bool) -> T {
     if real { -x } else { x }.softplus().mean(Kind::Float)
 }
+fn gradient_l1(prediction: &T, target: &T) -> T {
+    let shape = prediction.size();
+    let height = shape[2];
+    let width = shape[3];
+    let prediction_x = prediction.narrow(3, 1, width - 1) - prediction.narrow(3, 0, width - 1);
+    let target_x = target.narrow(3, 1, width - 1) - target.narrow(3, 0, width - 1);
+    let prediction_y = prediction.narrow(2, 1, height - 1) - prediction.narrow(2, 0, height - 1);
+    let target_y = target.narrow(2, 1, height - 1) - target.narrow(2, 0, height - 1);
+    (prediction_x - target_x).abs().mean(Kind::Float)
+        + (prediction_y - target_y).abs().mean(Kind::Float)
+}
 pub fn execute(a: Plan, dir: &Path) -> Result<()> {
     let yaml = fs::read_to_string(&a.config)?;
     let p: Y = serde_yaml::from_str(&yaml)?;
@@ -177,6 +188,11 @@ pub fn execute(a: Plan, dir: &Path) -> Result<()> {
         .unwrap_or(number(&p["logger"]["save_checkpoint_freq"], 5000));
     let frequency = number(&t["net_d_iters"], 1);
     let init = number(&t["net_d_init_iters"], 0);
+    let edge_weight = t["edge_opt"]["loss_weight"].as_f64().unwrap_or(0.);
+    ensure!(
+        edge_weight.is_finite() && edge_weight >= 0.,
+        "Edge loss weight must be non-negative"
+    );
     ensure!(
         matches!(k, 2 | 4)
             && n >= 32
@@ -361,7 +377,7 @@ pub fn execute(a: Plan, dir: &Path) -> Result<()> {
     use std::io::Write;
     writeln!(
         log,
-        "step,l_g_pix,l_g_percep,l_g_gan,discriminator,l_d_real,out_d_real,l_d_fake,out_d_fake"
+        "step,l_g_pix,l_g_percep,l_g_gan,discriminator,l_g_edge,l_d_real,out_d_real,l_d_fake,out_d_fake"
     )?;
     for i in start + 1..=total {
         let (lq, gt) = dataset.batch(&mut rng, &p, n, b)?;
@@ -371,7 +387,10 @@ pub fn execute(a: Plan, dir: &Path) -> Result<()> {
         } else {
             gt
         };
-        let sharp = if gan {
+        let use_usm_target = ["l1_gt_usm", "percep_gt_usm", "gan_gt_usm"]
+            .iter()
+            .any(|name| p[*name].as_bool() == Some(true));
+        let sharp = if use_usm_target {
             dataset::sharpen(&gt)
         } else {
             gt.shallow_clone()
@@ -394,13 +413,18 @@ pub fn execute(a: Plan, dir: &Path) -> Result<()> {
         } else {
             no_grad(|| g.forward(&lq))
         };
-        let mut values = [0.; 4];
+        let mut values = [0.; 5];
         let mut statistics = [0.; 4];
         if should_update {
             vd.freeze();
             let mut loss = (&y - target("l1_gt_usm")).abs().mean(Kind::Float)
                 * t["pixel_opt"]["loss_weight"].as_f64().unwrap_or(1.);
             values[0] = loss.double_value(&[]);
+            if edge_weight > 0. {
+                let edge = gradient_l1(&y, target("l1_gt_usm")) * edge_weight;
+                values[4] = edge.double_value(&[]);
+                loss += edge;
+            }
             if let Some(v) = &vgg {
                 let z = v.loss(&y, target("percep_gt_usm"), layers)
                     * perc["perceptual_weight"].as_f64().unwrap();
@@ -435,11 +459,13 @@ pub fn execute(a: Plan, dir: &Path) -> Result<()> {
                 e.copy_(&(&e * decay + &vars[&name] * (1. - decay)));
             }
         });
-        let [l, per, adv, dis] = values;
+        let [l, per, adv, dis, edge] = values;
         let [cr, sr, cf, sf] = statistics;
-        writeln!(log, "{i},{l},{per},{adv},{dis},{cr},{sr},{cf},{sf}")?;
+        writeln!(log, "{i},{l},{per},{adv},{dis},{edge},{cr},{sr},{cf},{sf}")?;
         if i == start + 1 || i == total || i % number(&p["logger"]["print_freq"], 100).max(1) == 0 {
-            eprintln!("{i}/{total} · L1 {l:.5} · VGG {per:.5} · GAN {adv:.5} · D {dis:.5}");
+            eprintln!(
+                "{i}/{total} · L1 {l:.5} · VGG {per:.5} · GAN {adv:.5} · Edge {edge:.5} · D {dis:.5}"
+            );
         }
         if let Some(val) = &validation
             && (i == total || i.is_multiple_of(number(&p["val"]["val_freq"], interval).max(1)))

@@ -328,11 +328,7 @@ impl Dataset {
                 } else {
                     gt.shallow_clone()
                 };
-                let x = degrade(&sharp, k, r, p)?;
-                if p["gt_usm"].as_bool() == Some(true) {
-                    gt = sharp;
-                }
-                x
+                degrade(&sharp, k, r, p)?
             };
             let (h, w) = (lq.size()[2], lq.size()[3]);
             ensure!(
