@@ -109,3 +109,31 @@ Desde training, para reproducir cada fase en una carpeta nueva o reanudar desde 
 ~~~
 
 El selector actual lee runs/anime. Si se reanuda en otro directorio, exporta sus pesos con train.cmd convert y el perfil KGen-AnimeLite_x4. Los pesos de la rama de detalle se pueden reproducir con train.cmd, que ejecuta TrainDetail.exe para que una compilación nueva no interfiera con el proceso original.
+
+## Ajuste de restauración KGen Clean
+
+Consulta [RESTORATION_STUDY.md](RESTORATION_STUDY.md) para el diagnóstico, las métricas de referencia, el método y los límites de esta ronda. Las opciones `configs/photo-clean.yml` y `configs/anime-clean.yml` parten de los pesos Real-ESRGAN x4plus y x4plus Anime 6B, respectivamente, y entrenan con desenfoque, reescalado aleatorio, ruido gaussiano/Poisson y JPEG en dos etapas.
+
+Las listas `data/photo-clean-gt.txt` y `data/anime-clean-gt.txt` contienen sólo la partición de entrenamiento. El entrenador sintetiza una entrada degradada en cada iteración, así que para esta ronda no se pasa `--lq`. Photo Clean mezcla recortes fotográficos y de retratos; Anime Clean usa sólo el conjunto de anime. Las particiones de prueba se reservan para la comparación.
+
+La sesión refinada de dos horas terminó en el límite previsto y guarda su estado local en `runs/quality-study/refined-status.json`. Para una ronda nueva con carpetas de salida vacías, el lanzador es:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\RunRefinedQualityStudy.ps1 -BudgetMinutes 91 -PhotoMinutes 30
+```
+
+El entrenamiento de esta ronda usó CPU; el equipo no dispone de CUDA. DirectML se usó para inferencia y medición de velocidad. Ningún peso nuevo pasó la comparación perceptual contra x4plus bajo las degradaciones del holdout; por eso los checkpoints se conservaron sólo en la carpeta local ignorada por Git y los modelos de referencia siguen siendo la opción recomendada.
+
+
+## Refinado perceptual sin GAN
+
+El entrenador permite calcular VGG19 también con `RealESRNetModel`, sin activar el discriminador. Esto permite ajustar una red compacta con L1 contra el objetivo limpio y una pérdida perceptual pequeña, sin USM ni GAN. Las configuraciones `photo-vgg-adapt.yml` y `anime-vgg-adapt.yml` sintetizan degradaciones de varias etapas y usan VGG con peso 0,0015.
+
+Los lanzadores parten de las EMAs estables y requieren una carpeta de salida nueva:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\RunPhotoVggAdapt.ps1 -Output runs/quality-study/photo-vgg-local -Threads 6 -Steps 100000
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\RunAnimeVggAdapt.ps1 -Output runs/quality-study/anime-vgg-local -Threads 4 -Steps 100000
+```
+
+La sesión completada guardó sus checkpoints en `runs/quality-study/photo-vgg-adapt/` y `runs/quality-study/anime-vgg-adapt/`. Los primeros checkpoints medidos no pasaron LPIPS bajo ruido/JPEG. El ejecutable experimental se reconstruyó desde `training/src/train.rs`; para usar estos lanzadores después de descargar el código, recompila con `build.cmd` y las DLL locales de LibTorch. No reemplaces los modelos estables hasta que las comparaciones de LPIPS, nitidez y ruido, además de la revisión visual, pasen.

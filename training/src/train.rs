@@ -279,7 +279,7 @@ pub fn execute(a: Plan, dir: &Path) -> Result<()> {
     });
     let mut vv = VarStore::new(cpu);
     let perc = &t["perceptual_opt"];
-    let vgg = if gan && perc["perceptual_weight"].as_f64().unwrap_or(0.) > 0. {
+    let vgg = if perc["perceptual_weight"].as_f64().unwrap_or(0.) > 0. {
         let network = Vgg::new(vv.root());
         vv.load(
             a.vgg
